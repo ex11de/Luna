@@ -1,0 +1,91 @@
+name: ci
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    outputs:
+      project: ${{ steps.u.outputs.project }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: u
+        shell: bash
+        run: |
+          set -e
+          shopt -s nullglob
+          zips=(*.zip)
+          if [ ${#zips[@]} -gt 0 ]; then
+            zip="${zips[0]}"
+            rm -rf /tmp/unpacked && mkdir -p /tmp/unpacked
+            unzip -q -o "$zip" -d /tmp/unpacked
+            # a zip inside a zip (a phone may have unpacked the outer one): go one level in
+            inner=(/tmp/unpacked/*.zip)
+            if [ ${#inner[@]} -gt 0 ] && [ ! -f /tmp/unpacked/settings.gradle.kts ]; then
+              rm -rf /tmp/unpacked2 && mkdir -p /tmp/unpacked2
+              unzip -q -o "${inner[0]}" -d /tmp/unpacked2
+              rm -rf /tmp/unpacked && mv /tmp/unpacked2 /tmp/unpacked
+            fi
+            # the project is either at the top of the zip or inside its single folder
+            src=/tmp/unpacked
+            if [ ! -f "$src/settings.gradle.kts" ]; then
+              src=$(find /tmp/unpacked -mindepth 1 -maxdepth 1 -type d ! -name __MACOSX | head -n 1)
+            fi
+            if [ -z "$src" ] || [ ! -f "$src/settings.gradle.kts" ]; then
+              echo "::error::The zip has no project in it (settings.gradle.kts not found)"
+              exit 1
+            fi
+            rm -rf "$src/.github/workflows"
+            cp -a "$src"/. ./
+            rm -f -- *.zip
+            git config user.name "unpack-bot"
+            git config user.email "unpack-bot@users.noreply.github.com"
+            git add -A
+            git commit -m "Unpack $zip"
+            git push origin HEAD
+          fi
+          if [ -f settings.gradle.kts ]; then
+            echo "project=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "project=no" >> "$GITHUB_OUTPUT"
+          fi
+
+  tests:
+    needs: unpack
+    if: needs.unpack.outputs.project == 'yes'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - run: scripts/run-core-tests.sh
+
+  android:
+    needs: tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.10.2"
+      - name: Install NDK and CMake
+        run: |
+          SDK="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDK" --licenses > /dev/null || true
+          "$SDK" "ndk;27.2.12479018" "cmake;3.22.1" "platforms;android-35" "build-tools;35.0.0"
+      - run: gradle :app:assembleDebug --no-daemon --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lumen-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
