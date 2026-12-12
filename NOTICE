@@ -1,0 +1,31 @@
+Lumen — client for Minecraft: Bedrock Edition on Android
+Copyright (C) 2026 the Lumen authors
+Licensed under the GNU Affero General Public License v3.0 only (AGPL-3.0-only).
+See LICENSE (fetch it with scripts/fetch-license.sh) for the full text.
+
+Network use: if you distribute a modified build or let users interact with it
+over a network, AGPL section 13 requires you to offer them the corresponding
+source code.
+
+Third-party notices
+-------------------
+Flarial Client — https://github.com/flarialmc/dll-oss — AGPL-3.0
+  Lumen follows the same general architecture (hooks emit events, modules
+  listen to them, typed per-module settings). At this stage no Flarial source
+  file has been copied: everything under core/ is original code. Any file that
+  is ever taken from Flarial keeps its original copyright header and is listed
+  here with its path.
+
+Dear ImGui — https://github.com/ocornut/imgui — MIT
+  Version v1.91.6 is downloaded by CMake (FetchContent) at build time and linked
+  statically; its LICENSE.txt is part of the downloaded source tree. It is not
+  stored in this repository. Redistributed binaries must carry its copyright
+  notice (Copyright (c) 2014-2024 Omar Cornut): keep this NOTICE with them.
+
+Fonts
+  The menu uses the Android system font (Roboto or a fallback) at run time. No
+  font file is bundled.
+
+"Minecraft" is a trademark of Mojang AB / Microsoft. Lumen is not affiliated
+with, endorsed by or sponsored by them. Lumen does not contain or redistribute
+any Minecraft files: it patches the copy of the game that you own.

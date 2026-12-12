@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Only the debug menu check talks to the AI provider; the launcher itself uses no network. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <application>
+        <activity
+            android:name="org.lumen.client.demo.DemoActivity"
+            android:exported="false"
+            android:label="Lumen: проверка меню"
+            android:screenOrientation="fullSensor"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|density"
+            android:theme="@android:style/Theme.NoTitleBar.Fullscreen">
+            <!-- opened from the "Проверка меню" button on the Game tab (debug builds only) -->
+        </activity>
+    </application>
+</manifest>
